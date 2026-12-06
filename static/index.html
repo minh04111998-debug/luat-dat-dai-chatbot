@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chatbot Tra cứu Dự thảo Luật Đất đai 2026</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">⚖️</div>
+        <div>
+          <h1>Luật Đất đai 2026</h1>
+          <p class="subtitle">Trợ lý tra cứu Dự thảo sửa đổi</p>
+        </div>
+      </div>
+
+      <div id="health-pill" class="health-pill loading" title="Trạng thái Qdrant & Gemini">
+        <span class="dot"></span>
+        <span id="health-text">Đang kiểm tra kết nối...</span>
+      </div>
+
+      <section class="panel">
+        <h2>Bộ lọc phạm vi</h2>
+        <div class="field">
+          <label for="filter-chuong">Chương</label>
+          <select id="filter-chuong">
+            <option value="">Tất cả 13 Chương</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter-dieu">Điều</label>
+          <select id="filter-dieu">
+            <option value="">Tất cả 112 Điều</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="filter-topk">Số trích đoạn (Top-K)</label>
+          <select id="filter-topk">
+            <option value="4">4 trích đoạn</option>
+            <option value="6" selected>6 trích đoạn (Mặc định)</option>
+            <option value="8">8 trích đoạn</option>
+            <option value="10">10 trích đoạn</option>
+          </select>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="btn-reset-filters" class="btn secondary">Đặt lại bộ lọc</button>
+          <button type="button" id="btn-new-chat" class="btn primary-outline">Cuộc trò chuyện mới</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Câu hỏi gợi ý</h2>
+        <div id="preset-list" class="preset-list">
+          <button type="button" class="preset-chip" data-query="Luật Đất đai sửa đổi năm 2026 có hiệu lực thi hành từ ngày nào?">
+            Hiệu lực thi hành của Luật 2026?
+          </button>
+          <button type="button" class="preset-chip" data-query="Các trường hợp Nhà nước thu hồi đất để phát triển kinh tế - xã hội vì lợi ích quốc gia, công cộng là gì?">
+            Các trường hợp thu hồi đất (Điều 34)
+          </button>
+          <button type="button" class="preset-chip" data-query="Giải thích khái niệm bồi thường về đất, giá đất và chuyển mục đích sử dụng đất?">
+            Giải thích từ ngữ: bồi thường, giá đất (Điều 3)
+          </button>
+          <button type="button" class="preset-chip" data-query="Căn cứ tính tiền sử dụng đất, tiền thuê đất và thời điểm định giá đất được quy định như thế nào?">
+            Căn cứ tính tiền &amp; thời điểm định giá đất (Điều 72)
+          </button>
+          <button type="button" class="preset-chip" data-query="Thời hạn sử dụng đất ổn định lâu dài và đất sử dụng có thời hạn được quy định ra sao?">
+            Thời hạn sử dụng đất (Điều 81)
+          </button>
+          <button type="button" class="preset-chip" data-query="Quy định chuyển tiếp về quy hoạch sử dụng đất, thu hồi đất và bồi thường tái định cư?">
+            Quy định chuyển tiếp (Điều 110)
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <main class="chat-main">
+      <header class="chat-header">
+        <div>
+          <span class="doc-tag">Structure-aware RAG · Qdrant + Gemini</span>
+          <span id="active-filter-badge" class="filter-badge hidden"></span>
+        </div>
+        <span id="session-label" class="session-label">Phiên: #1</span>
+      </header>
+
+      <div id="chat-messages" class="chat-messages">
+        <div id="welcome-card" class="welcome-card">
+          <h2>Tra cứu nhanh Dự thảo Luật Đất đai sửa đổi năm 2026</h2>
+          <p>
+            Hệ thống sử dụng dữ liệu đã được phân mảnh theo cấu trúc pháp lý
+            (<strong>13 Chương, 10 Mục, 112 Điều</strong>) lưu trên <strong>Qdrant</strong>
+            và tổng hợp câu trả lời kèm trích dẫn chính xác bằng <strong>Gemini</strong>.
+          </p>
+          <ul>
+            <li>Tự động nhận diện khi bạn hỏi đích danh số <strong>Điều</strong> hoặc <strong>Chương</strong>.</li>
+            <li>Hỗ trợ hỏi nối tiếp theo ngữ cảnh hội thoại nhiều lượt.</li>
+            <li>Nhấn vào tên Điều hoặc nút <em>Xem toàn văn</em> dưới mỗi câu trả lời để đọc nguyên văn điều luật.</li>
+          </ul>
+        </div>
+      </div>
+
+      <form id="chat-form" class="chat-composer">
+        <textarea
+          id="chat-input"
+          rows="2"
+          placeholder="Nhập câu hỏi về Dự thảo Luật Đất đai 2026 (Enter để gửi, Shift+Enter xuống dòng)..."
+          required
+        ></textarea>
+        <button type="submit" id="btn-send" class="btn primary">Gửi</button>
+      </form>
+    </main>
+  </div>
+
+  <div id="article-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div id="modal-breadcrumb" class="modal-breadcrumb"></div>
+          <h3 id="modal-title">Toàn văn Điều luật</h3>
+        </div>
+        <button type="button" id="modal-close" class="btn-icon" aria-label="Đóng">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
