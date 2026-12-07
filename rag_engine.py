@@ -81,6 +81,8 @@ def _is_retryable_or_quota_error(exc: Exception) -> bool:
         for code in (
             "429",
             "RESOURCE_EXHAUSTED",
+            "404",
+            "NOT_FOUND",
             "503",
             "504",
             "UNAVAILABLE",
@@ -197,7 +199,7 @@ class LegalRAGEngine:
         for m in (
             self.llm_model,
             self.fallback_model,
-            "gemini-2.5-flash-lite",
+            "gemini-3.5-flash",
             "gemini-3.5-flash-lite",
         ):
             if m and m not in candidates:
