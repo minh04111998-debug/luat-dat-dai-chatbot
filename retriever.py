@@ -302,7 +302,13 @@ class LegalRetriever:
 
         # Auto-include chunks for explicitly mentioned articles (when user didn't lock dieu_filter).
         if dieu_filter is None and 1 <= len(intent["dieu_numbers"]) <= 3:
-            per_dieu_cap = 6 if len(intent["dieu_numbers"]) == 1 else 4
+            explicit_set = set(intent["dieu_numbers"])
+            # Prioritize semantic hits belonging to the explicitly mentioned articles first.
+            for ch in semantic_chunks:
+                if ch.get("dieu_so") in explicit_set:
+                    add_chunk(ch)
+
+            per_dieu_cap = 10 if len(intent["dieu_numbers"]) == 1 else 4
             for d_num in intent["dieu_numbers"]:
                 f_dieu = _build_qdrant_filter(
                     dieu_filter=d_num, chuong_filter=norm_chuong
@@ -339,7 +345,7 @@ class LegalRetriever:
         for ch in semantic_chunks:
             add_chunk(ch)
 
-        base_limit = max(top_k, 6)
+        base_limit = max(top_k, 10 if len(intent["dieu_numbers"]) == 1 else 6)
         primary_chunks = merged[:base_limit]
 
         # Auto-expand cross-referenced Điều numbers from top retrieved chunks when no dieu_filter is set.
