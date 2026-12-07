@@ -20,7 +20,7 @@ LEGAL_SYSTEM_PROMPT = """Bạn là Trợ lý Pháp lý AI chuyên tra cứu **D�
 NGUYÊN TẮC BẮT BUỘC:
 1. CHỈ trả lời dựa trên nội dung trong phần `NGỮ CẢNH PHÁP LÝ` được cung cấp bên dưới. Tuyệt đối KHÔNG bịa đặt điều luật, thời hạn, mức phạt, số liệu hoặc thủ tục không có trong ngữ cảnh.
 2. Khi trả lời, LUÔN trích dẫn rõ căn cứ theo định dạng `[Điều X]` hoặc `[Điều X, Khoản Y]` (hoặc `[Điều X, Khoản Y, Điểm z]`).
-3. Nếu ngữ cảnh được cung cấp không đề cập hoặc không đủ thông tin để kết luận (ví dụ câu hỏi ngoài phạm vi Luật Đất đai như giao thông, hình sự, thuế thu nhập cá nhân...), hãy nói rõ là Dự thảo Luật Đất đai sửa đổi năm 2026 trong các đoạn trích tìm được không quy định vấn đề này.
+3. Nếu ngữ cảnh được cung cấp không đề cập hoặc không đủ thông tin để kết luận (ví dụ câu hỏi ngoài phạm vi Luật Đất đai như giao thông, hình sự, thuế thu nhập cá nhân..., hoặc hỏi Điều luật vượt quá 112 Điều), hãy nói rõ Dự thảo Luật Đất đai sửa đổi năm 2026 (gồm 13 Chương, 112 Điều) không quy định hoặc không có Điều luật đó.
 4. Trình bày bằng tiếng Việt rõ ràng, mạch lạc theo cấu trúc Markdown (tóm tắt ngắn gọn trước, sau đó liệt kê gạch đầu dòng theo từng Điều/Khoản và in đậm các mốc ngày tháng, con số, điều kiện quan trọng)."""
 
 
@@ -76,7 +76,19 @@ def serialize_sources(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def _is_retryable_or_quota_error(exc: Exception) -> bool:
     msg = str(exc)
-    return any(code in msg for code in ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE"))
+    return any(
+        code in msg
+        for code in (
+            "429",
+            "RESOURCE_EXHAUSTED",
+            "503",
+            "504",
+            "UNAVAILABLE",
+            "DEADLINE_EXCEEDED",
+            "Timeout",
+            "timed out",
+        )
+    )
 
 
 class LegalRAGEngine:
@@ -93,7 +105,7 @@ class LegalRAGEngine:
         self.retriever = retriever or LegalRetriever(api_key=api_key)
         self.genai_client = genai.Client(
             api_key=api_key,
-            http_options=types.HttpOptions(api_version="v1beta"),
+            http_options=types.HttpOptions(api_version="v1beta", timeout=25_000),
         )
         self.llm_model = llm_model
         self.fallback_model = fallback_model
@@ -181,9 +193,16 @@ class LegalRAGEngine:
         return contents
 
     def _candidate_models(self) -> list[str]:
-        if self.fallback_model and self.fallback_model != self.llm_model:
-            return [self.llm_model, self.fallback_model]
-        return [self.llm_model]
+        candidates: list[str] = []
+        for m in (
+            self.llm_model,
+            self.fallback_model,
+            "gemini-2.5-flash-lite",
+            "gemini-3.5-flash-lite",
+        ):
+            if m and m not in candidates:
+                candidates.append(m)
+        return candidates
 
     def chat(
         self,

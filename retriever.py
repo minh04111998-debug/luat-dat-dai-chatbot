@@ -302,6 +302,7 @@ class LegalRetriever:
 
         # Auto-include chunks for explicitly mentioned articles (when user didn't lock dieu_filter).
         if dieu_filter is None and 1 <= len(intent["dieu_numbers"]) <= 3:
+            per_dieu_cap = 6 if len(intent["dieu_numbers"]) == 1 else 4
             for d_num in intent["dieu_numbers"]:
                 f_dieu = _build_qdrant_filter(
                     dieu_filter=d_num, chuong_filter=norm_chuong
@@ -317,7 +318,7 @@ class LegalRetriever:
                     [_point_to_chunk_dict(pt, score=1.0) for pt in pts],
                     key=lambda c: c["chunk_index"],
                 )
-                for ch in ordered[:4]:
+                for ch in ordered[:per_dieu_cap]:
                     add_chunk(ch)
 
         # Auto-boost chunks from an explicitly mentioned Chương if no manual chuong_filter is set.
@@ -338,9 +339,51 @@ class LegalRetriever:
         for ch in semantic_chunks:
             add_chunk(ch)
 
-        limit = max(top_k, 6)
+        base_limit = max(top_k, 6)
+        primary_chunks = merged[:base_limit]
+
+        # Auto-expand cross-referenced Điều numbers from top retrieved chunks when no dieu_filter is set.
+        crossref_dieus: list[int] = []
+        present_dieus = {int(c.get("dieu_so", 0) or 0) for c in primary_chunks}
+        if dieu_filter is None:
+            for ch in primary_chunks[:3]:
+                for ref_str in ch.get("references") or []:
+                    for m in RE_EXPLICIT_DIEU.finditer(str(ref_str)):
+                        ref_num = int(m.group(1))
+                        if (
+                            1 <= ref_num <= 112
+                            and ref_num not in present_dieus
+                            and ref_num not in crossref_dieus
+                        ):
+                            crossref_dieus.append(ref_num)
+                            if len(crossref_dieus) >= 2:
+                                break
+                    if len(crossref_dieus) >= 2:
+                        break
+                if len(crossref_dieus) >= 2:
+                    break
+
+            for ref_dieu in crossref_dieus:
+                f_ref = _build_qdrant_filter(
+                    dieu_filter=ref_dieu, chuong_filter=norm_chuong
+                )
+                pts, _ = self.qdrant.scroll(
+                    collection_name=self.collection_name,
+                    scroll_filter=f_ref,
+                    limit=4,
+                    with_payload=True,
+                    with_vectors=False,
+                )
+                ordered_ref = sorted(
+                    [_point_to_chunk_dict(pt, score=0.75) for pt in pts],
+                    key=lambda c: c["chunk_index"],
+                )
+                for ch in ordered_ref[:1]:
+                    add_chunk(ch)
+
+        final_limit = base_limit + len(crossref_dieus)
         return {
-            "chunks": merged[:limit],
+            "chunks": merged[:final_limit],
             "detected_intent": intent,
             "applied_filters": {
                 "dieu": dieu_filter,
